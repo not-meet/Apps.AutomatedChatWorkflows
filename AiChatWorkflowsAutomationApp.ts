@@ -17,18 +17,18 @@ import {
 } from "@rocket.chat/apps-engine/definition/messages";
 import { PostMessageSentToBotHandler } from "./handler/PostMessageSentToBotHandler";
 import { ChatAutomationCreate } from "./slashCommands/ChatAutomationCreate";
-import { UIKitViewSubmitInteractionContext } from "@rocket.chat/apps-engine/definition/uikit";
+import { IUIKitResponse, UIKitBlockInteractionContext, UIKitViewSubmitInteractionContext } from "@rocket.chat/apps-engine/definition/uikit";
 import { ExecuteViewSubmitHandler } from "./handler/ExecuteViewSubmitHandler";
 import { PostMessageSentHandler } from "./handler/PostMessageSentHandler";
 import { ChatAutomation } from "./slashCommands/ChatAutomation";
+import { ExecuteBlockActionHandler } from "./handler/ExecuteBlockActionHandler";
 
 export class AiChatWorkflowsAutomationApp
     extends App
-    implements IPostMessageSentToBot, IPostMessageSent
-{
-    constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
-        super(info, logger, accessors);
-    }
+    implements IPostMessageSentToBot, IPostMessageSent {
+        constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
+            super(info, logger, accessors);
+        }
 
     public async executePostMessageSentToBot(
         message: IMessage,
@@ -63,7 +63,22 @@ export class AiChatWorkflowsAutomationApp
         );
         return await handler.run(context);
     }
-
+    public async executeBlockActionHandler(
+        context: UIKitBlockInteractionContext,
+        read: IRead,
+        http: IHttp,
+        persistence: IPersistence,
+        modify: IModify
+    ): Promise<IUIKitResponse> {
+        const handler = new ExecuteBlockActionHandler(
+            this,
+            read,
+            http,
+            modify,
+            persistence
+        );
+        return await handler.run(context);
+    }
     public async executePostMessageSent(
         message: IMessage,
         read: IRead,
