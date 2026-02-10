@@ -11,44 +11,111 @@ import {
 import { AiChatWorkflowsAutomationApp } from "../AiChatWorkflowsAutomationApp";
 import { WorkflowContextualBarExecutor } from "./executeContextBar";
 import { WorkflowContextualBarEnum } from "../modals/ListContextualBar";
+import { createDeleteWorkflowModal } from "../modals/DeleteModal";
+import { createEditWorkflowModal } from "../modals/EditModal";
+import { getTriggerResponse } from "../utils/PersistenceMethods";
 
 export class ExecuteBlockActionHandler {
+    private context: UIKitBlockInteractionContext;
+
     constructor(
         private readonly app: AiChatWorkflowsAutomationApp,
         private readonly read: IRead,
         private readonly http: IHttp,
         private readonly modify: IModify,
-        private readonly persistence: IPersistence
-    ) { }
+        private readonly persistence: IPersistence,
+        context: UIKitBlockInteractionContext,
+    ) {
+        this.context = context;
+    }
 
-    public async run(
-        context: UIKitBlockInteractionContext
-    ): Promise<IUIKitResponse> {
-        const data = context.getInteractionData();
-        const { actionId } = data;
+    public async handleActions(): Promise<IUIKitResponse> {
+        const { actionId, value, user } = this.context.getInteractionData();
 
-        // Handle workflow contextual bar actions (search, close)
-        if (
-            actionId === WorkflowContextualBarEnum.SEARCH_ACTION_ID ||
-            actionId === WorkflowContextualBarEnum.CLOSE_ACTION_ID
-        ) {
-            console.log(`interaction data from the  ExecuteBlockActionHandler----------${JSON.stringify(data)}`)
-            const executor = new WorkflowContextualBarExecutor(
-                this.app,
-                this.read,
-                this.modify,
-                this.persistence,
-            );
-            return await executor.handleActions(context);
+        console.log(`[ExecuteBlockActionHandler] Action ID: ${actionId}`);
+        console.log(`[ExecuteBlockActionHandler] Value: ${value}`);
+
+        // Handle different action types using switch
+        switch (true) {
+            // Search and close actions
+            case actionId === WorkflowContextualBarEnum.SEARCH_ACTION_ID:
+            case actionId === WorkflowContextualBarEnum.CLOSE_ACTION_ID:
+                return await this.handleContextualBarActions();
+
+            // Overflow menu actions (edit and delete)
+            case actionId?.startsWith(WorkflowContextualBarEnum.OVERFLOW_ACTION_ID):
+                return await this.handleOverflowAction();
+
+            default:
+                return this.context.getInteractionResponder().successResponse();
+        }
+    }
+
+    private async handleContextualBarActions(): Promise<IUIKitResponse> {
+        const executor = new WorkflowContextualBarExecutor(
+            this.app,
+            this.read,
+            this.modify,
+            this.persistence,
+        );
+        return await executor.handleActions(this.context);
+    }
+
+    private async handleOverflowAction(): Promise<IUIKitResponse> {
+        const { value } = this.context.getInteractionData();
+
+        if (!value) {
+            console.error('[handleOverflowAction] No value provided');
+            return this.context.getInteractionResponder().errorResponse();
         }
 
-        // Add other block action handlers here as needed
-        // For example:
-        // if (actionId === 'some-other-action') {
-        //     // handle it
-        // }
+        // Parse value format: "edit_workflowId_123" or "delete_workflowId_123"
+        const valueParts = value.split('_');
+        const actionType = valueParts[0];
+        const workflowId = valueParts.slice(1).join('_');
 
-        // Default response for unhandled actions
-        return context.getInteractionResponder().successResponse();
+        console.log(`[handleOverflowAction] Action: ${actionType}, ID: ${workflowId}`);
+
+        // Route to appropriate handler
+        switch (actionType) {
+            case WorkflowContextualBarEnum.EDIT_ACTION_VALUE:
+                return await this.openEditModal(workflowId);
+
+            case WorkflowContextualBarEnum.DELETE_ACTION_VALUE:
+                return await this.openDeleteModal(workflowId);
+
+            default:
+                return this.context.getInteractionResponder().errorResponse();
+        }
+    }
+
+    private async openEditModal(workflowId: string): Promise<IUIKitResponse> {
+        try {
+            const workflow = await getTriggerResponse(this.read, workflowId);
+            
+            if (!workflow) {
+                console.error(`[openEditModal] Workflow not found: ${workflowId}`);
+                return this.context.getInteractionResponder().errorResponse();
+            }
+
+            const modal = await createEditWorkflowModal(workflow);
+            return this.context.getInteractionResponder().openModalViewResponse(modal);
+            
+        } catch (error) {
+            console.error(`[openEditModal] Error:`, error);
+            return this.context.getInteractionResponder().errorResponse();
+        }
+    }
+
+    private async openDeleteModal(workflowId: string): Promise<IUIKitResponse> {
+        try {
+            const workflow = await getTriggerResponse(this.read, workflowId);
+            const modal = await createDeleteWorkflowModal(workflowId, workflow?.command);
+            
+            return this.context.getInteractionResponder().openModalViewResponse(modal);
+        } catch (error) {
+            console.error(`[openDeleteModal] Error:`, error);
+            return this.context.getInteractionResponder().errorResponse();
+        }
     }
 }

@@ -26,9 +26,9 @@ import { ExecuteBlockActionHandler } from "./handler/ExecuteBlockActionHandler";
 export class AiChatWorkflowsAutomationApp
     extends App
     implements IPostMessageSentToBot, IPostMessageSent {
-        constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
-            super(info, logger, accessors);
-        }
+    constructor(info: IAppInfo, logger: ILogger, accessors: IAppAccessors) {
+        super(info, logger, accessors);
+    }
 
     public async executePostMessageSentToBot(
         message: IMessage,
@@ -75,9 +75,10 @@ export class AiChatWorkflowsAutomationApp
             read,
             http,
             modify,
-            persistence
+            persistence,
+            context
         );
-        return await handler.run(context);
+        return await handler.handleActions();
     }
     public async executePostMessageSent(
         message: IMessage,

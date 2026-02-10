@@ -8,6 +8,7 @@ import { TextObjectType } from '@rocket.chat/ui-kit';
 import { UIKitSurfaceType } from '@rocket.chat/apps-engine/definition/uikit';
 import { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
+import { BlockElementType } from '@rocket.chat/apps-engine/definition/uikit';
 
 // Define your workflow interface
 interface IWorkflow {
@@ -25,12 +26,16 @@ export enum WorkflowContextualBarEnum {
     SEARCH_ACTION_ID = 'workflow_search_action',
     CLOSE_ACTION_ID = 'workflow_close_action',
     CLOSE_BLOCK_ID = 'workflow_close_block',
+    OVERFLOW_ACTION_ID = 'workflow_overflow_action',
+    EDIT_ACTION_VALUE = 'edit',
+    DELETE_ACTION_VALUE = 'delete',
 }
 
 export enum Modals {
     dispatchActionConfigOnInput = 'on_character_entered',
     dispatchActionConfigOnSelect = 'on_item_selected',
 }
+
 export async function listWorkflowContextualBar(
     user: IUser,
     read: IRead,
@@ -46,7 +51,7 @@ export async function listWorkflowContextualBar(
     // Filter workflows based on search value
     const searchValueLowerCase = searchValue?.toLowerCase();
 
-    console.log(`serched value ------------- ${searchValue}--------------`)
+    console.log(`searched value ------------- ${searchValue}--------------`);
     let filteredChatWorkflows = chatWorkflows;
     let filteredUIWorkflows = uiWorkflows;
 
@@ -89,7 +94,8 @@ export async function listWorkflowContextualBar(
             placeholder: {
                 text: 'Search by ID or command...',
                 type: TextObjectType.PLAINTEXT,
-            }, initialValue: searchValue || '',
+            },
+            initialValue: searchValue || '',
             dispatchActionConfig: [Modals.dispatchActionConfigOnInput],
         },
     });
@@ -114,12 +120,32 @@ export async function listWorkflowContextualBar(
         });
 
         sortedChatWorkflows.forEach((workflow) => {
-            // Workflow Command Section
+            // Workflow Command Section with Overflow Menu
             blocks.push({
                 type: 'section',
                 text: {
                     type: TextObjectType.MRKDWN,
                     text: `*Command:* ${workflow.command.slice(0, 40)}`,
+                },
+                accessory: {
+                    type: BlockElementType.OVERFLOW_MENU,
+                    actionId: `${WorkflowContextualBarEnum.OVERFLOW_ACTION_ID}_${workflow.id}`,
+                    options: [
+                        {
+                            text: {
+                                type: TextObjectType.PLAIN_TEXT,
+                                text: '✏️ Edit',
+                            },
+                            value: `${WorkflowContextualBarEnum.EDIT_ACTION_VALUE}_${workflow.id}`,
+                        },
+                        {
+                            text: {
+                                type: TextObjectType.PLAIN_TEXT,
+                                text: '🗑️ Delete',
+                            },
+                            value: `${WorkflowContextualBarEnum.DELETE_ACTION_VALUE}_${workflow.id}`,
+                        },
+                    ],
                 },
             });
 
@@ -155,12 +181,32 @@ export async function listWorkflowContextualBar(
         });
 
         sortedUIWorkflows.forEach((workflow) => {
-            // Workflow Command Section
+            // Workflow Command Section with Overflow Menu
             blocks.push({
                 type: 'section',
                 text: {
                     type: TextObjectType.MRKDWN,
                     text: `*Command:* ${workflow.command.slice(0, 40)}`,
+                },
+                accessory: {
+                    type: BlockElementType.OVERFLOW_MENU,
+                    actionId: `${WorkflowContextualBarEnum.OVERFLOW_ACTION_ID}_${workflow.id}`,
+                    options: [
+                        {
+                            text: {
+                                type: TextObjectType.PLAIN_TEXT,
+                                text: '✏️ Edit',
+                            },
+                            value: `${WorkflowContextualBarEnum.EDIT_ACTION_VALUE}_${workflow.id}`,
+                        },
+                        {
+                            text: {
+                                type: TextObjectType.PLAIN_TEXT,
+                                text: '🗑️ Delete',
+                            },
+                            value: `${WorkflowContextualBarEnum.DELETE_ACTION_VALUE}_${workflow.id}`,
+                        },
+                    ],
                 },
             });
 
@@ -186,7 +232,7 @@ export async function listWorkflowContextualBar(
         blocks.push({
             type: 'section',
             text: {
-                type: TextObjectType.PLAINTEXT,
+                type: TextObjectType.PLAIN_TEXT,
                 text: searchValue
                     ? 'No workflows found matching your search.'
                     : 'No workflows found. Create your first workflow to get started!',
@@ -198,17 +244,9 @@ export async function listWorkflowContextualBar(
         id: WorkflowContextualBarEnum.VIEW_ID,
         type: UIKitSurfaceType.CONTEXTUAL_BAR,
         title: {
-            type: TextObjectType.PLAINTEXT,
+            type: TextObjectType.PLAIN_TEXT,
             text: 'Workflows List',
         },
         blocks,
-        // close: {
-        //     type: 'button',
-        //     text: {
-        //         type: TextObjectType.PLAINTEXT,
-        //         text: 'Close',
-        //     },
-        //     actionId: WorkflowContextualBarEnum.CLOSE_ACTION_ID,
-        // },
     };
 }
